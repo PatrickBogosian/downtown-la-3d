@@ -1,0 +1,59 @@
+<style>
+#share{background:var(--acc);color:#1d1a22;padding:0 16px;margin-top:8px}
+#share-box{width:min(340px,calc(100vw - 32px));border:0;border-radius:14px;padding:20px;background:light-dark(#fff,#16141c);color:var(--ink);box-shadow:0 8px 40px rgba(0,0,0,.4)}
+#share-box::backdrop{background:rgba(0,0,0,.5)}
+#share-box h2{margin:0 0 4px;font-size:20px}
+#share-box p{margin:0 0 14px;font-size:14px;color:var(--muted)}
+#share-box .links{display:grid;gap:8px}
+#share-box a,#share-box button{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;font:600 15px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--line);border-radius:10px;text-decoration:none}
+#share-box a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#share-box button[hidden]{display:none}
+#share-box input{width:100%;margin:12px 0;padding:10px;font:14px system-ui,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--muted);border-radius:8px}
+</style>
+<dialog id="share-box" aria-labelledby="share-title">
+  <h2 id="share-title">Share this city</h2>
+  <p id="share-help">Anyone with the link can open it. There is nothing to install.</p>
+  <div class="links">
+    <a id="share-email">Email</a>
+    <a id="share-text">Text message</a>
+    <button id="share-copy" type="button">Copy link</button>
+    <button id="share-more" type="button">More apps</button>
+  </div>
+  <input id="share-link" readonly aria-label="Link to this page">
+  <button id="share-close" type="button">Close</button>
+</dialog>
+<script>
+{
+  const el = id => document.getElementById(id);
+  // The city sits in a frame, so the address people need is the one of the page around it.
+  const site = parent.location, nav = parent.navigator;
+  // Streamlit Cloud shows the app inside a frame with a longer address.
+  const link = site.origin + (site.pathname.startsWith('/~/') ? '/' : site.pathname);
+  const title = 'Downtown Los Angeles in 3D';
+  const words = `Fly around a 3D model of downtown Los Angeles. Tap the link to open it: ${link}`;
+  const open = document.createElement('button');
+  open.id = 'share'; open.type = 'button'; open.textContent = 'Share';
+  document.querySelector('.card').append(open);
+  open.onclick = () => { el('share-copy').textContent = 'Copy link'; el('share-box').showModal(); };
+  el('share-link').value = link;
+  el('share-email').href = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(words)}`;
+  el('share-text').href = `sms:?&body=${encodeURIComponent(words)}`;
+  // Frames may not open Mail or Messages, so the page around the city opens them.
+  for (const id of ['share-email', 'share-text']) el(id).onclick = event => {
+    event.preventDefault();
+    const a = parent.document.createElement('a');
+    a.href = el(id).href; a.target = '_blank'; a.rel = 'noopener';
+    parent.document.body.append(a); a.click(); a.remove();
+  };
+  el('share-copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(link); }
+    catch { el('share-link').select(); document.execCommand('copy'); }
+    el('share-copy').textContent = 'Copied';
+  };
+  el('share-more').hidden = !nav.share;
+  el('share-more').onclick = () => nav.share({ title, url: link }).catch(() => {});
+  el('share-close').onclick = () => el('share-box').close();
+  if (['localhost', '127.0.0.1'].includes(site.hostname))
+    el('share-help').textContent = 'This is a test copy. The link works only on this computer until you publish the city.';
+}
+</script>
